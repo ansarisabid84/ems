@@ -13,6 +13,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
+from core.management.commands.lms_seed import seed_forum, seed_lms, spread_activity
 from core.models import (
     AdmissionApplication,
     AttendanceRecord,
@@ -264,3 +265,7 @@ class Command(BaseCommand):
                 external_url="https://example.com/resource" if category == "LINK" else "",
                 uploaded_by=teachers[0].user,
             )
+
+        seed_lms(school, subjects, sections, teachers, students)
+        spread_activity(students)
+        seed_forum(school, teachers, students, None)

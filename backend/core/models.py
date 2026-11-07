@@ -56,6 +56,9 @@ class User(AbstractUser):
     scoped to the selected school.
     """
 
+    # Override AbstractUser's globally-unique username: it is unique per school
+    # (see the constraint below), so the same username can exist in many schools.
+    username = models.CharField(max_length=150, unique=False)
     email = models.EmailField(unique=True)
     role = models.CharField(max_length=16, choices=Roles.choices, default=Roles.STUDENT)
     school = models.ForeignKey(
@@ -63,6 +66,7 @@ class User(AbstractUser):
     )
     phone = models.CharField(max_length=20, blank=True)
     avatar = models.ImageField(upload_to="avatars/", blank=True, null=True)
+    bio = models.CharField(max_length=300, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["username"]
@@ -386,3 +390,21 @@ class ContentItem(models.Model):
 
     def __str__(self):
         return f"{self.title} — {self.school.code}"
+
+
+# LMS layer (kept in its own module, registered here so migrations see it)
+from .lms_models import (  # noqa: E402,F401
+    Assignment,
+    Course,
+    CommentVote,
+    CourseFeedback,
+    ForumComment,
+    ForumPost,
+    Lesson,
+    LessonProgress,
+    Module,
+    PostVote,
+    Reply,
+    Submission,
+    Thread,
+)

@@ -43,6 +43,13 @@ export default function Results() {
         title="Exam results"
         sub="Only results published by the institution appear here."
         spine={user ? ROLE_COLOR[user.role] : undefined}
+        actions={
+          grouped.length > 0 ? (
+            <button className="btn no-print" onClick={() => window.print()}>
+              ⎙ Print / save PDF
+            </button>
+          ) : undefined
+        }
       />
 
       {user?.role === "PARENT" && children.length > 0 && (

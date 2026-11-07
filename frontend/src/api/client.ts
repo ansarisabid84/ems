@@ -21,6 +21,13 @@ export function setApiBase(url: string) {
   localStorage.setItem(KEYS.base, url.replace(/\/+$/, ""));
 }
 
+/** Turn a server-relative media path (/media/…) into a full URL. */
+export function mediaUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  if (/^https?:\/\//.test(path)) return path;
+  return `${getApiBase()}${path}`;
+}
+
 export function getTokens() {
   return {
     access: localStorage.getItem(KEYS.access),
@@ -67,9 +74,9 @@ let refreshing: Promise<boolean> | null = null;
 async function tryRefresh(): Promise<boolean> {
   if (!refreshing) {
     refreshing = (async () => {
-      const { refresh } = getTokens();
-      if (!refresh) return false;
       try {
+        const { refresh } = getTokens();
+        if (!refresh) return false;
         const res = await fetch(`${getApiBase()}/api/auth/refresh/`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },

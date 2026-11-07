@@ -14,6 +14,7 @@ import {
   PageHead,
   ROLE_COLOR,
   Spinner,
+  downloadCsv,
   useLoad,
 } from "../components/ui";
 
@@ -85,6 +86,7 @@ function StudentsTab() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           style={{ minWidth: 220 }}
+          aria-label="Search students"
         />
         <select value={sectionId} onChange={(e) => setSectionId(e.target.value)}>
           <option value="">All sections</option>
@@ -94,6 +96,27 @@ function StudentsTab() {
             </option>
           ))}
         </select>
+        <div className="grow" />
+        <button
+          className="btn sm"
+          disabled={!(data ?? []).length}
+          onClick={() =>
+            downloadCsv("students.csv", [
+              ["Roll", "Name", "Email", "Section", "Admission no", "DOB", "Blood group"],
+              ...(data ?? []).map((s) => [
+                s.roll_no,
+                s.user.full_name,
+                s.user.email,
+                s.section_label,
+                s.admission_no,
+                s.date_of_birth,
+                s.blood_group,
+              ]),
+            ])
+          }
+        >
+          ⇩ Export CSV
+        </button>
       </div>
       {error && <ErrorNote message={error} />}
       {loading ? (

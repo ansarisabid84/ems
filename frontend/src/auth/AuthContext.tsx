@@ -24,14 +24,29 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
-  const [theme, setTheme] = useState<"light" | "dark">(
-    () => (localStorage.getItem(themeStorageKey) as "light" | "dark") || "light"
-  );
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
+    const saved = localStorage.getItem(themeStorageKey);
+    if (saved === "light" || saved === "dark") return saved;
+    return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  });
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem(themeStorageKey, theme);
   }, [theme]);
+
+  // Apply the institution's brand colour across the whole UI
+  const accent = user?.school?.accent_color;
+  useEffect(() => {
+    const root = document.documentElement.style;
+    if (accent && /^#[0-9a-fA-F]{6}$/.test(accent)) {
+      root.setProperty("--accent", theme === "dark" ? `color-mix(in srgb, ${accent} 68%, white)` : accent);
+      root.setProperty("--accent-2", `color-mix(in srgb, ${accent} 55%, #8b5cf6)`);
+      root.setProperty("--accent-soft", `color-mix(in srgb, ${accent} 16%, transparent)`);
+    } else {
+      ["--accent", "--accent-2", "--accent-soft"].forEach((k) => root.removeProperty(k));
+    }
+  }, [accent, theme]);
 
   const refreshMe = useCallback(async () => {
     const me = await api<Me>("/api/auth/me/");

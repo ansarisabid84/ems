@@ -12,6 +12,7 @@ import {
   formatDate,
   PageHead,
   ROLE_COLOR,
+  Ring,
   Spinner,
   StatCard,
   useLoad,
@@ -82,6 +83,24 @@ export default function Attendance() {
         )}
       </div>
 
+      {summary && summary.percentage != null && (
+        <div className="card card-pad hero-row" style={{ marginBottom: 14 }}>
+          <Ring value={summary.percentage} />
+          <div>
+            <div className="stat-label">Overall attendance</div>
+            <div style={{ fontFamily: "var(--font-display)", fontSize: 20, fontWeight: 700 }}>
+              {summary.percentage >= 75
+                ? "You're on track."
+                : "Below the 75% requirement."}
+            </div>
+            <div className="page-sub">
+              {summary.percentage >= 75
+                ? `${summary.present} present out of ${summary.total_days} recorded days.`
+                : `Attendance is low — aim to attend the next classes to recover.`}
+            </div>
+          </div>
+        </div>
+      )}
       {summary && (
         <div className="grid cols-4" style={{ marginBottom: 16 }}>
           <StatCard

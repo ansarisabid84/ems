@@ -12,6 +12,7 @@ import {
   ROLE_COLOR,
   Spinner,
   useLoad,
+  useToast,
 } from "../components/ui";
 
 export default function Notices() {
@@ -19,17 +20,27 @@ export default function Notices() {
   const canPost = ["ADMIN", "PRINCIPAL", "MANAGEMENT", "TEACHER"].includes(user?.role ?? "");
   const canDeleteAny = ["ADMIN", "PRINCIPAL", "MANAGEMENT"].includes(user?.role ?? "");
   const [compose, setCompose] = useState(false);
+  const [search, setSearch] = useState("");
+  const toast = useToast();
 
   const { data, error, loading, reload } = useLoad(
     async () => unwrapList<Notice>(await api("/api/notices/", { query: { page_size: 100 } })),
     []
   );
-  const notices = data ?? [];
+  const term = search.trim().toLowerCase();
+  const notices = (data ?? [])
+    .filter((n) => !term || `${n.title} ${n.body} ${n.created_by_name ?? ""}`.toLowerCase().includes(term))
+    .sort((a, b) => Number(b.is_pinned) - Number(a.is_pinned) || b.created_at.localeCompare(a.created_at));
 
   const remove = async (id: number) => {
     if (!window.confirm("Delete this notice?")) return;
-    await api(`/api/notices/${id}/`, { method: "DELETE" });
-    reload();
+    try {
+      await api(`/api/notices/${id}/`, { method: "DELETE" });
+      toast("Notice deleted.");
+      reload();
+    } catch (e) {
+      toast((e as Error).message, "error");
+    }
   };
 
   return (
@@ -47,6 +58,16 @@ export default function Notices() {
           ) : undefined
         }
       />
+
+      <div className="toolbar">
+        <input
+          placeholder="Search notices…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          style={{ minWidth: 240 }}
+          aria-label="Search notices"
+        />
+      </div>
 
       {error && <ErrorNote message={error} />}
       {loading ? (
@@ -98,6 +119,7 @@ export default function Notices() {
 }
 
 function ComposeNotice({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+  const toast = useToast();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [roles, setRoles] = useState<Role[]>([]);
@@ -133,6 +155,7 @@ function ComposeNotice({ onClose, onSaved }: { onClose: () => void; onSaved: () 
       if (sectionId) form.set("section", sectionId);
       if (file) form.set("attachment", file);
       await api("/api/notices/", { method: "POST", form });
+      toast("Notice published.");
       onSaved();
       onClose();
     } catch (err) {

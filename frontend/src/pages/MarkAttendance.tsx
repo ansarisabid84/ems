@@ -15,6 +15,7 @@ import {
   Spinner,
   todayISO,
   useLoad,
+  useToast,
 } from "../components/ui";
 
 const STATUSES: AttendanceStatus[] = ["P", "A", "L", "H"];
@@ -26,6 +27,8 @@ export default function MarkAttendance() {
   const [marks, setMarks] = useState<Record<number, AttendanceStatus>>({});
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
+  const [dirty, setDirty] = useState(false);
+  const toast = useToast();
   const [error, setError] = useState("");
 
   const { data: sections } = useLoad(
@@ -48,6 +51,7 @@ export default function MarkAttendance() {
   useEffect(() => {
     setMessage("");
     setError("");
+    setDirty(false);
     if (!sectionId || !date) return;
     api("/api/attendance/", { query: { section: sectionId, date } })
       .then((raw) => {
@@ -64,7 +68,18 @@ export default function MarkAttendance() {
     const next: Record<number, AttendanceStatus> = {};
     for (const s of roster) next[s.id] = status;
     setMarks(next);
+    setDirty(true);
   };
+
+  const counts = { P: 0, A: 0, L: 0, H: 0 } as Record<AttendanceStatus, number>;
+  for (const s of roster) counts[marks[s.id] ?? "P"]++;
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   const save = async () => {
     setSaving(true);
@@ -77,8 +92,11 @@ export default function MarkAttendance() {
         { method: "POST", body: { section: Number(sectionId), date, records } }
       );
       setMessage(`Saved ${res.saved} entries for ${res.section} on ${date}.`);
+      toast(`Register saved — ${res.saved} entries.`);
+      setDirty(false);
     } catch (e) {
       setError((e as Error).message);
+      toast((e as Error).message, "error");
     } finally {
       setSaving(false);
     }
@@ -119,7 +137,16 @@ export default function MarkAttendance() {
         )}
       </div>
 
-      {message && (
+      {roster.length > 0 && (
+        <div className="chips">
+          <span className="chip"><i style={{ background: "var(--teal)" }} />Present {counts.P}</span>
+          <span className="chip"><i style={{ background: "var(--danger)" }} />Absent {counts.A}</span>
+          <span className="chip"><i style={{ background: "var(--marigold)" }} />Late {counts.L}</span>
+          <span className="chip"><i style={{ background: "var(--violet)" }} />Half day {counts.H}</span>
+          {dirty && <span className="badge gold">Unsaved changes</span>}
+        </div>
+      )}
+      {message && !dirty && (
         <div className="badge teal" style={{ marginBottom: 12 }}>
           {message}
         </div>
@@ -161,7 +188,10 @@ export default function MarkAttendance() {
                             type="button"
                             className={current === st ? `sel-${st}` : ""}
                             aria-pressed={current === st}
-                            onClick={() => setMarks((m) => ({ ...m, [s.id]: st }))}
+                            onClick={() => {
+                              setMarks((m) => ({ ...m, [s.id]: st }));
+                              setDirty(true);
+                            }}
                           >
                             {st}
                           </button>

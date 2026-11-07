@@ -172,11 +172,17 @@ class MeView(APIView):
         return Response(user_payload(request.user))
 
     def patch(self, request):
-        allowed = {"first_name", "last_name", "phone"}
+        allowed = {"first_name", "last_name", "phone", "bio"}
         for field in allowed & set(request.data.keys()):
             setattr(request.user, field, request.data[field])
         if "avatar" in request.FILES:
-            request.user.avatar = request.FILES["avatar"]
+            f = request.FILES["avatar"]
+            if not (f.content_type or "").startswith("image/") or f.size > 3 * 1024 * 1024:
+                raise ValidationError("Avatar must be an image under 3 MB.")
+            request.user.avatar = f
+        elif request.data.get("remove_avatar"):
+            request.user.avatar = None
+        request.user.bio = (request.user.bio or "")[:300]
         request.user.save()
         return Response(user_payload(request.user))
 

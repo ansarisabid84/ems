@@ -17,6 +17,7 @@ import {
   ROLE_COLOR,
   Spinner,
   useLoad,
+  useToast,
 } from "../components/ui";
 
 const CATEGORIES: { value: ContentCategory; label: string }[] = [
@@ -33,6 +34,8 @@ export default function Content() {
   const canUpload = ["ADMIN", "PRINCIPAL", "MANAGEMENT", "TEACHER"].includes(user?.role ?? "");
   const [category, setCategory] = useState("");
   const [upload, setUpload] = useState(false);
+  const [search, setSearch] = useState("");
+  const toast = useToast();
 
   const { data, error, loading, reload } = useLoad(
     async () =>
@@ -41,12 +44,24 @@ export default function Content() {
       ),
     [category]
   );
-  const items = data ?? [];
+  const term = search.trim().toLowerCase();
+  const items = (data ?? []).filter(
+    (i) =>
+      !term ||
+      `${i.title} ${i.description} ${i.subject_name ?? ""} ${i.uploaded_by_name ?? ""}`
+        .toLowerCase()
+        .includes(term)
+  );
 
   const remove = async (id: number) => {
     if (!window.confirm("Remove this content item?")) return;
-    await api(`/api/content/${id}/`, { method: "DELETE" });
-    reload();
+    try {
+      await api(`/api/content/${id}/`, { method: "DELETE" });
+      toast("Content removed.");
+      reload();
+    } catch (e) {
+      toast((e as Error).message, "error");
+    }
   };
 
   return (
@@ -66,6 +81,13 @@ export default function Content() {
       />
 
       <div className="toolbar">
+        <input
+          placeholder="Search title, subject, uploader…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          style={{ minWidth: 230 }}
+          aria-label="Search content"
+        />
         <select value={category} onChange={(e) => setCategory(e.target.value)}>
           <option value="">All categories</option>
           {CATEGORIES.map((c) => (

@@ -3,11 +3,21 @@ import { Navigate, Route, HashRouter as Router, Routes } from "react-router-dom"
 import { Role } from "./api/types";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import Layout from "./components/Layout";
-import { Spinner } from "./components/ui";
+import { Spinner, ToastProvider } from "./components/ui";
 import Academics from "./pages/Academics";
 import Admissions from "./pages/Admissions";
 import Attendance from "./pages/Attendance";
+import Branding from "./pages/Branding";
+import Community from "./pages/Community";
 import Content from "./pages/Content";
+import Planner from "./pages/Planner";
+import PublicProfile from "./pages/PublicProfile";
+import CourseStudio from "./pages/CourseStudio";
+import CourseView from "./pages/CourseView";
+import Courses from "./pages/Courses";
+import Grades from "./pages/Grades";
+import Leaderboard from "./pages/Leaderboard";
+import { ScanQR, SubmitByQR } from "./pages/SubmitQR";
 import Dashboard from "./pages/Dashboard";
 import Exams from "./pages/Exams";
 import Login from "./pages/Login";
@@ -38,6 +48,29 @@ function AppRoutes() {
       <Route element={<Layout />}>
         <Route path="/" element={<Dashboard />} />
         <Route path="/routine" element={<Routine />} />
+        <Route path="/courses" element={<Courses />} />
+        <Route path="/courses/:id" element={<CourseView />} />
+        <Route
+          path="/courses/:id/studio"
+          element={<RequireRole roles={STAFF}><CourseStudio /></RequireRole>}
+        />
+        <Route path="/leaderboard" element={<Leaderboard />} />
+        <Route path="/community" element={<Community />} />
+        <Route path="/planner" element={<Planner />} />
+        <Route path="/people/:id" element={<PublicProfile />} />
+        <Route
+          path="/branding"
+          element={<RequireRole roles={["ADMIN"]}><Branding /></RequireRole>}
+        />
+        <Route
+          path="/grades"
+          element={<RequireRole roles={["STUDENT", "PARENT"]}><Grades /></RequireRole>}
+        />
+        <Route
+          path="/scan"
+          element={<RequireRole roles={["STUDENT"]}><ScanQR /></RequireRole>}
+        />
+        <Route path="/submit/:token" element={<SubmitByQR />} />
         <Route
           path="/routine/manage"
           element={<RequireRole roles={MANAGERS}><RoutineEditor /></RequireRole>}
@@ -86,9 +119,11 @@ function AppRoutes() {
 export default function App() {
   return (
     <AuthProvider>
-      <Router>
-        <AppRoutes />
-      </Router>
+      <ToastProvider>
+        <Router>
+          <AppRoutes />
+        </Router>
+      </ToastProvider>
     </AuthProvider>
   );
 }

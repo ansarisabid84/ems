@@ -29,3 +29,10 @@ for model in (
     models.ContentItem,
 ):
     admin.site.register(model)
+
+
+for _m in (
+    models.Course, models.Module, models.Lesson, models.Assignment,
+    models.Submission, models.CourseFeedback, models.Thread, models.ForumPost, models.ForumComment,
+):
+    admin.site.register(_m)
